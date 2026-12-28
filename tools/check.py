@@ -47,7 +47,19 @@ local steadyWrites=writeCount
 for i=1,1800 do tick(50) end
 assert(writeCount==steadyWrites,"Steady mode must settle completely")
 assert(not held.sky_moon_disc_size and not held.local_atmosphere_cloud_cirrus_density_y)
-assert(held.sky_scattering_sky_col_r and held.reflection_ssr_opaque_enabled)
+assert(held.sky_scattering_sky_col_r and not held.reflection_ssr_opaque_enabled)
+c.shade,c.rt,c.ssr=true,true,true
+for i=1,180 do tick(50) end
+assert(held.reflection_ssr_opaque_enabled==1)
+assert(math.abs(held.indirect_light_pollution_rt_bounce_multiplier-.21)<.0001)
+local nightShade=held.local_atmosphere_cloud_shadow_alpha
+c.cycle=2
+for i=1,180 do tick(50) end
+assert(not held.indirect_light_pollution_rt_bounce_multiplier)
+assert(held.local_atmosphere_cloud_shadow_alpha>nightShade)
+c.shade,c.rt,c.cycle=false,false,1
+tick(50)
+assert(not held.local_atmosphere_cloud_shadow_alpha and not held.indirect_light_multibounce_multiplier)
 sky.wetPreview(true)
 tick(50)
 assert(held.minimum_wetness==.85 and held.puddle_detect_disabled==0)
@@ -161,5 +173,5 @@ print("Timing, cleanup, unavailable variables and recovery passed")
 if metadata:
     known={key for m in json.loads(metadata.read_text(encoding='utf-8'))['modifiers'] for key in m['sample']}
     used={k.decode() for k in lua.globals().fields}
-    assert len(used)==44 and used<=known,used-known
-    print("44/44 names present in public metadata")
+    assert len(used)==48 and used<=known,used-known
+    print("48/48 names present in public metadata")

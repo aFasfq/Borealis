@@ -10,7 +10,7 @@ if not version:
     raise ValueError('Alpha version required')
 out=root/'dist'/('Borealis-'+version[1]+'.zip')
 out.parent.mkdir(exist_ok=True)
-names=['manifest.ini','README.md','main.lua','profiles.lua','sky.lua','editor.lua']
+names=['manifest.ini','README.md','main.lua','profiles.lua','sky.lua','editor.lua','engine.lua']
 def payload(name):
     data=(mod/name).read_bytes().replace(b'\r\n',b'\n')
     if not data or (name.endswith('.lua') and re.search(rb'vh\.(draw|texture|screen|pixels)\b',data)):
@@ -25,7 +25,7 @@ with ZipFile(out) as z:
         assert z.read('scripts/Borealis/'+name)==payload(name)
 # Bundle modules into lexical scopes for installation without require or a manifest.
 source=payload("main.lua").decode()
-for name in ("sky","profiles","editor"):
+for name in ("sky","profiles","editor","engine"):
     pattern='require("'+name+'")'
     assert source.count(pattern)==1
     source=source.replace(pattern,"(function()\n"+payload(name+".lua").decode()+"\nend)()")

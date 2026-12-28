@@ -41,7 +41,11 @@ field("clouds","local_atmosphere_cloud_multi_scatter_radiance_scale")
 field("moonlight","sky_scattering_moon_illuminance")
 field("moonlight","sky_moon_disc_size")
 field("scattering","sky_scattering_sky_col",true)
-field("reflections","reflection_ssr_opaque_enabled")
+field("shade","local_atmosphere_cloud_shadow_alpha")
+field("shade","local_atmosphere_cloud_shadow_alpha_scattering")
+field("shade","indirect_light_multibounce_multiplier")
+field("rt","indirect_light_pollution_rt_bounce_multiplier")
+field("ssr","reflection_ssr_opaque_enabled")
 field("reflections","reflection_tweak_directional")
 field("reflections","indirect_light_sky_multiplier")
 field("reflections","ambient_sky_color_mult",true)
@@ -78,6 +82,29 @@ function M.release()
     status="Released all sky controls"
 end
 function M.status() return status end
+-- Compare last applied values before writing the next frame.
+function M.sample()
+    local count,matched=0,0
+    for _,g in ipairs(groups) do
+        if g.last then
+            for i,name in ipairs(g.names) do
+                local x=vh.timecycle_var(name)
+                count=count+1
+                if finite(x) and abs(x-g.last[i])<.04 then matched=matched+1 end
+            end
+        end
+    end
+    return count,matched
+end
+function M.cityStatus()
+    for _,g in ipairs(groups) do
+        if g.category=="rt" then
+            if g.last then return "City bounce field applied" end
+            if g.ready==false then return "No usable city bounce value" end
+            return "Idle / night only, 50 is neutral"
+        end
+    end
+end
 function M.details()
     local lines={}
     for _,g in ipairs(groups) do
@@ -108,9 +135,15 @@ local function apply(g,target,now,factor)
     end
     for i,name in ipairs(g.names) do
         local old=g.last[i]
-        local value=mix(old or g.start[i],target[i],factor)
-        if abs(value-target[i])<.0005 then value=target[i] end
-        if not old or abs(value-old)>.0001 or (value==target[i] and old~=value) then
+        local goal=target[i]
+        -- Preserve the renderer's initial city-light scale. Never create RT light from zero.
+        if g.category=="rt" then
+            if g.start[i]<=0 then g.last=nil g.ready=false g.retry=now+5000 return 0 end
+            goal=g.start[i]*goal
+        end
+        local value=mix(old or g.start[i],goal,factor)
+        if abs(value-goal)<.0005 then value=goal end
+        if not old or abs(value-old)>.0001 or (value==goal and old~=value) then
             if not vh.timecycle_var_set(name,value) then
                 release(g)
                 g.ready,g.retry=false,now+5000
@@ -222,10 +255,20 @@ function M.targets(c,hour,t,preview)
         end
     end
     if chroma>0 then out.sky_scattering_sky_col=skyTint end
+    if c.shade then
+        local cloud=c.clouds and not c.steady and cirrus or .5
+        local shade=c.shadeDepth*.01*(.65+.35*cloud)*(1-.55*n)
+        out.local_atmosphere_cloud_shadow_alpha={shade}
+        out.local_atmosphere_cloud_shadow_alpha_scattering={shade*.92}
+        out.indirect_light_multibounce_multiplier={.75+.005*c.bounce+.08*shade}
+    end
+    if c.rt and n>0 and c.city~=50 then
+        out.indirect_light_pollution_rt_bounce_multiplier={1+n*(c.city-50)*.005}
+    end
     -- These act on existing reflective surfaces. Wetness is a separate, timed opt-in.
     if c.reflections then
         local strength=c.reflect*.01
-        out.reflection_ssr_opaque_enabled={1}
+        if c.ssr then out.reflection_ssr_opaque_enabled={1} end
         out.reflection_tweak_directional={.55+.45*strength}
         out.indirect_light_sky_multiplier={1+.65*strength}
         out.ambient_sky_color_mult=blend({1,1,1},reflected,strength*.42)

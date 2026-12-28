@@ -20,7 +20,7 @@ local function copy(c)
     for k,v in pairs(c) do t[k]=v end
     return t
 end
-function M.create(c,sky,P,save)
+function M.create(c,sky,P,save,state,looks)
     local ui=vh.ui
     local title="BOREALIS    /    SKY STUDIO"
     local owner,page,preview,editing,before,dirty,confirm
@@ -35,13 +35,13 @@ function M.create(c,sky,P,save)
         if c[k]==v then return end
         c[k]=v
         dirty=vh.ticks()+400
-        if k=="enabled" and not v then sky.release() end
+        if k=="enabled" or k=="auto" or k=="sun" or k=="dark" then state.resume() end
         if k=="reflections" and not v then sky.wetPreview(false) end
     end
     local function go(where)
         confirm=nil
         page=where
-        preview=({night="night",day="day",twilight="dusk"})[where]
+        preview=({night="night",nightList="night",moon="night",day="day",twilight="dusk"})[where]
     end
     function api.open(where)
         if not owner then
@@ -60,9 +60,8 @@ function M.create(c,sky,P,save)
         ui.focus(nil)
         vh.input_owner_close(owner)
         owner=nil
-        sky.report("studio closed")
+        if state.mode=="custom" then sky.report("studio closed") end
     end
-    -- Older widgets report both halves when the right half is clicked.
     -- Commit only the last hit, after the current page finishes rendering.
     local pending
     local function button(label,fn,color)
@@ -72,7 +71,7 @@ function M.create(c,sky,P,save)
         if hit then pending=fn end
     end
     local function pair(a,fa,b,fb)
-        button(a,fa) ui.same_line() button(b,fb)
+        button(a,fa)  button(b,fb)
     end
     local function toggle(key,label)
         change(key,ui.checkbox(label,c[key]))
@@ -101,11 +100,10 @@ function M.create(c,sky,P,save)
         end)
     end
     local function row(a,b)
-        palette(a) ui.same_line() palette(b)
+        palette(a)  palette(b)
     end
     local function choose(list,selected,load)
         for i,p in ipairs(list) do
-            if i%2==0 then ui.same_line() end
             button((i==selected and "> " or "  ")..p[1],function()
                 load(c,i)
                 save(p[1])
@@ -118,27 +116,70 @@ function M.create(c,sky,P,save)
         button("Unlock full lighting",function() change("steady",false) end)
         return false
     end
+    local function link(name,to)
+        button(name,function() go(to) end)
+    end
+    local function useScene(i)
+        state.choose(i)
+        save(looks[i][1])
+    end
     function tabs.home()
         toggle("enabled","Sky effects")
-        ui.label(sky.status(),mint)
-        ui.label(P.days[c.day][1].."   /   "..P.nights[c.scene][1])
-        button("Lighting   /   "..({"Follow game clock","Always day","Always night"})[c.cycle],
-            function() change("cycle",c.cycle%3+1) end)
-        ui.label("Changes the palette. The sun keeps its position.")
-        ui.separator()
-        pair("Day scenes",function() go("day") end,"Night scenes",function() go("night") end)
-        pair("Golden hour",function() go("twilight") end,"Colour studio",function() go("colours") end)
-        pair("Reflections",function() go("water") end,"My skies",function() go("library") end)
-        ui.separator()
-        toggle("steady","Steady mode")
-        ui.label(c.steady and "Fixed glow. Game controls clouds and moon." or "Full lighting. Enable Steady if flashes appear.")
-        button("Advanced controls and status",function() go("controls") end)
+        link("Choose a scene","scenes")
+        if state.mode=="preset" then
+            bar("strength","Strength")
+            link(c.auto and "Day and night / Auto" or "Day and night / Manual","schedule")
+            link("Custom colours and lighting","check")
+        elseif state.mode=="custom" then
+            button("Lighting / "..({"Clock","Day lock","Night lock"})[c.cycle],
+                function() change("cycle",c.cycle%3+1) end)
+            link("Day settings","day")
+            link("Night settings","night")
+            link("Golden hour","twilight")
+            link("Colours","colours")
+            link("Shadows and bounce","shadows")
+            link("Reflections","water")
+            toggle("steady","Steady mode")
+        end
+        link("Saved looks","library")
+        link("Status and controls","controls")
+    end
+    function tabs.schedule()
+        ui.label("DAY AND NIGHT   /   Game clock",mint)
+        toggle("auto","Switch scenes automatically")
+        button("07:00   Day   /   "..looks[c.sun][1],function() change("sun",c.sun%#looks+1) end)
+        button("19:00   Night   /   "..looks[c.dark][1],function() change("dark",c.dark%#looks+1) end)
+        ui.label("Select a time slot to cycle its scene.")
+        ui.label("Choosing a scene manually pauses the schedule.")
+    end
+    function tabs.scenes()
+        ui.label("Select a name to apply it now.",mint)
+        for i,item in ipairs(looks) do
+            local selected=state.mode=="preset" and c.look==i
+            button((selected and "> " or "  ")..item[1],function() useScene(i) end,selected and mint or nil)
+        end
+        ui.label(looks[c.look][3])
+        bar("strength","Strength")
+        if state.mode=="custom" then link("Custom night scenes","nightList") end
+    end
+    function tabs.check()
+        ui.label("Custom lighting needs stable game values.",mint)
+        ui.label("The check releases the current game scene.")
+        ui.label("If it fails, select a game scene instead.")
+        button("Check and open custom lighting",function()
+            if state.test() then go("home") end
+        end)
+    end
+    function tabs.nightList()
+        ui.label("NIGHT PRESETS   /   "..P.nights[c.scene][1],mint)
+        choose(P.nights,c.scene,P.night)
+        timing(3)
+        link("Edit night settings","night")
     end
     function tabs.night()
         ui.label("NIGHT   /   "..P.nights[c.scene][1],mint)
         timing(3)
-        choose(P.nights,c.scene,P.night)
-        ui.label("Pick a scene to restore its original colours.")
+        link("Choose night preset","nightList")
         row(1,2)
         bar("tint","Sky tint")
         bar("glow","Airglow")
@@ -147,6 +188,11 @@ function M.create(c,sky,P,save)
         bar("band","Galaxy")
         if full() then
             bar("speed","Drift")
+            link("Moon and cloud details","moon")
+        end
+    end
+    function tabs.moon()
+        if full() then
             row(3,4)
             bar("moonSize","Moon size")
             bar("moonPower","Moonlight")
@@ -191,12 +237,8 @@ function M.create(c,sky,P,save)
     function tabs.picker()
         local k=editing[1]
         ui.label("COLOUR   /   "..editing[2],mint)
-        ui.label("Original   #"..before) ui.same_line()
-        ui.label("Live   #"..c[k],mint)
-        ui.label("|||||||||||||||||||||||||||||||||||||||",rgba(before)) ui.same_line()
-        ui.label("|||||||||||||||||||||||||||||||||||||||",rgba(c[k]))
+        ui.label("Original #"..before.."    /    Live #"..c[k],mint)
         for i,p in ipairs(swatches) do
-            if i%2==0 then ui.same_line() end
             swatch(p[1],p[2],function() change(k,p[2]) end)
         end
         local x=tonumber(c[k],16)
@@ -211,8 +253,25 @@ function M.create(c,sky,P,save)
         local b=channel("Blue",x&255,0x72ABFFFF)
         change(k,string.format("%02X%02X%02X",r,g,b))
         pair("Keep colour",function() go("colours") end,"Undo colour",function() change(k,before) end)
-        ui.label("Changes apply live. Undo restores the first colour.")
-        if c.steady and k=="high" then ui.label("Steady mixes in only a little of colour B.",amber) end
+
+
+    end
+    function tabs.shadows()
+        ui.label("LIGHTING   /   Ground and buildings",mint)
+        toggle("shade","Cloud shadows and bounce")
+        if c.shade then
+            bar("shadeDepth","Cloud shade")
+            bar("bounce","Indirect light")
+            ui.label("Shade follows cloud cover in full lighting.")
+            ui.label("Indirect light fills darker areas.")
+        end
+        toggle("rt","Adjust RT city glow at night")
+        if c.rt then
+            bar("city","City bounce")
+            ui.label("50 keeps the original light level.")
+            ui.label(sky.cityStatus(),mint)
+        end
+        ui.label("Ray tracing and DLSS stay game controlled.",amber)
     end
     function tabs.water()
         ui.label("WATER   /   Reflections",mint)
@@ -220,7 +279,8 @@ function M.create(c,sky,P,save)
         if c.reflections then
             bar("reflect","Sky light")
             ui.label("Adjusts indirect light and wet highlights.")
-            ui.label("Screen reflections depend on the camera angle.")
+            toggle("ssr","Request screen reflections")
+            ui.label("Leave off to keep the game reflection method.")
             ui.separator()
             local left=sky.wetSeconds()
             button(left>0 and ("Stop wet roads   /   "..left.."s") or "Try wet roads for 60 seconds",
@@ -238,20 +298,25 @@ function M.create(c,sky,P,save)
         ui.label("Save the whole look, including lighting mode.")
         for i=1,3 do
             local stored=type(slots[i])=="table" and P.load(slots[i]) or nil
-            ui.separator()
-            ui.label("0"..i.."   /   "..(stored and P.nights[stored.scene][1].." + "..P.days[stored.day][1] or "Empty"),mint)
+            ui.label("0"..i.."   /   "..(stored and (slots[i].preset and looks[stored.look][1] or "Custom / "..P.nights[stored.scene][1]) or "Empty"),mint)
             button(confirm==i and "Replace? Confirm" or "Save here",function()
                 if stored and confirm~=i then confirm=i return end
                 confirm=nil
                 slots[i]=copy(c)
+                slots[i].preset=state.mode~="custom"
                 for j=1,3 do if slots[j]==nil then slots[j]=false end end
                 vh.store.set("sky_slots",slots)
                 vh.notify("Saved sky "..i)
             end)
             if stored then
-                ui.same_line()
+
                 button("Load",function()
+                    if not slots[i].preset and state.mode~="custom" then
+                        vh.notify("Run the custom lighting check first") return
+                    end
+                    if slots[i].preset then state.choose(stored.look) end
                     for k,v in pairs(stored) do c[k]=v end
+                    state.resume()
                     confirm=nil
                     sky.wetPreview(false)
                     save("slot "..i)
@@ -261,7 +326,14 @@ function M.create(c,sky,P,save)
         end
     end
     function tabs.controls()
-        ui.label("GAME CONTROLS   /   Switch off to release",mint)
+        toggle("indoors","Pause indoors")
+        ui.label("Up and down move one row at a time.")
+        ui.label("Left and right adjust sliders.")
+        ui.label("Page Up cycles scenes. Page Down toggles.")
+        if state.mode~="custom" then
+            ui.label("Active means the game changed effect index.",mint)
+            return
+        end
         toggle("scattering","Sky scattering and tint")
         toggle("starlight","Stars and galaxy")
         toggle("airglow","Airglow")
@@ -269,7 +341,6 @@ function M.create(c,sky,P,save)
             toggle("moonlight","Moon")
             toggle("clouds","Clouds")
         end
-        toggle("indoors","Pause indoors")
         ui.separator()
         ui.label(sky.status(),mint)
         button("Write details to ViceHook.log",function()
@@ -281,6 +352,8 @@ function M.create(c,sky,P,save)
     function api.frame()
         if dirty and vh.ticks()>=dirty then flush() end
         if not owner or not vh.input_is_top(owner) then return end
+        if state.mode~="custom" and page~="home" and page~="check" and page~="scenes"
+            and page~="schedule" and page~="library" and page~="controls" then go("home") end
         local close=false
         pending=nil
         ui.push_color("bg",0x0B1626F5)
@@ -288,12 +361,13 @@ function M.create(c,sky,P,save)
         ui.push_color("hot",0x346C837F)
         ui.push_color("dim",0xB4C9DDFF)
         ui.push_color("box",0x304764FF)
-        local shown=ui.window(title,.625,.055,.35,function()
+        local shown=ui.window(title,.625,.028,.35,function()
+            ui.label(state.time.."   /   TARGET   "..state.target(preview),mint)
+            ui.label(state.note,amber)
             if page~="home" then button("<   Studio home",function() go("home") end,mint) end
             if not c.enabled then ui.label("EFFECTS OFF   /   Enable on Studio home",amber)
             elseif preview then ui.label("PREVIEW   /   "..preview:upper().."    |    Returns to "..({"clock","day","night"})[c.cycle].." on exit",amber) end
             tabs[page]()
-            ui.separator()
             button("Done   /   Close studio",function() close=true end)
         end)
         ui.pop_color(5)
