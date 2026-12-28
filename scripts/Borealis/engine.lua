@@ -10,7 +10,12 @@ E.looks={
     {"Coastal haze",0x5593FA80,"Soft, hazy daylight"},
     {"Starlight",0x44864246,"Blue airglow and stars after dark"},
     {"Blue hour",0xBE9A2B66,"Cool sunlit sky around dawn and dusk"},
+    {"Aurora",0x4DE35220,"Teal sky with night airglow"},
+
 }
+E.aurora=10
+local glowKeys={"sky_air_glow_intensity","sky_air_glow_base_color_r",
+    "sky_air_glow_base_color_g","sky_air_glow_base_color_b"}
 local function index()
     local i=vh.native("GRAPHICS::GET_TIMECYCLE_MODIFIER_INDEX")
     return i and i>=0 and i~=0xffffffff and i or nil
@@ -23,7 +28,67 @@ function E.start(c,sky,P)
     local owned,requested,submitted,previous,attempt,stopped,level
     local trial="sky_stars_constellations_intensity_mult"
     local ticks,matches,expected,misses,ready=0,0,nil,0,0
+    -- The native teal scene remains active even if ViceHook cannot hold airglow.
+    local held,blocked,age,errors,lastLevel,lastColour={},nil,0,0
+    local baseName="Teal sky"
+    local function clearGlow()
+        for i in pairs(held) do vh.timecycle_var_clear(glowKeys[i]) end
+        held,age,errors,lastLevel,lastColour={},0,0,nil,nil
+    end
+    local function fallback(why)
+        clearGlow()
+        blocked=baseName.." only / "..why
+        vh.log("Borealis Aurora: "..blocked)
+        return blocked
+    end
+    local function aurora(h)
+        if h>=6 and h<19 or level==0 or not c.polarGlow then
+            if held[1] then clearGlow() end
+            if level==0 then return "Strength is zero / increase to see" end
+            return c.polarGlow and baseName.." / glow from 19:00 to 06:00" or baseName.." / glow off"
+        end
+        if blocked then return blocked end
+        if not held[1] then
+            local base=vh.timecycle_var(glowKeys[1])
+            if not base then return fallback("no airglow field") end
+            -- Probe the actual glow signal with a small change before setting colour.
+            local probe=base>.06 and base-.04 or base+.04
+            if not vh.timecycle_var_set(glowKeys[1],probe) then return fallback("glow unavailable") end
+            held[1]=probe
+            return baseName.." / checking airglow"
+        end
+        age=age+1
+        if age>4 then
+            local good=true
+            for i,v in ipairs(held) do
+                local x=vh.timecycle_var(glowKeys[i])
+                if not x or math.abs(x-v)>.015 then good=false end
+            end
+            errors=math.max(0,errors+(good and -1 or 5))
+            if errors>=14 then return fallback("glow unstable") end
+        end
+        if not held[2] and age<36 then return baseName.." / checking airglow" end
+        if level~=lastLevel or lastColour~=c.polarColour then
+            local rgb=tonumber(c.polarColour,16)
+            local values={.008*level,(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255}
+            for _,i in ipairs({2,3,4,1}) do
+                local key=glowKeys[i]
+                if not vh.timecycle_var(key) or not vh.timecycle_var_set(key,values[i]) then
+                    return fallback("colour unavailable")
+                end
+                held[i]=values[i]
+            end
+            if not lastLevel then vh.log("Borealis Aurora: night glow applied") end
+            lastLevel,lastColour,age=level,c.polarColour,0
+        end
+        return baseName.." / glow #"..c.polarColour.." "..level.."%"
+    end
+    function api.retryGlow()
+        clearGlow()
+        blocked=nil
+    end
     local function drop()
+        clearGlow()
         if owned and index()==owned then clear() end
         owned,requested,submitted,previous,attempt,level=nil,nil,nil,nil,nil,nil
     end
@@ -41,6 +106,7 @@ function E.start(c,sky,P)
     end
     function api.choose(i)
         if api.mode~="preset" then api.release() end
+        if i==E.aurora then api.retryGlow() end
         c.auto=false
         c.look=i
         api.mode="preset"
@@ -75,6 +141,13 @@ function E.start(c,sky,P)
         vh.log("Borealis guard: "..reason)
         vh.notify("Borealis paused: "..reason)
     end
+    local function restore(reason)
+        api.release()
+        api.mode="preset"
+        api.note=reason.." / restoring scene"
+        vh.log("Borealis guard: "..api.note)
+        vh.notify(api.note)
+    end
     function api.frame(preview)
         if not c.enabled then api.note="Game sky" return end
 
@@ -97,10 +170,10 @@ function E.start(c,sky,P)
         if now<ready then return end
         if api.mode=="test" then
             local actual=vh.timecycle_var(trial)
-            if not actual then return fail("No star field") end
+            if not actual then return restore("No star field") end
             if not expected then
                 expected=actual>.95 and actual-.09 or actual+.09
-                if not vh.timecycle_var_set(trial,expected) then return fail("Field unavailable") end
+                if not vh.timecycle_var_set(trial,expected) then return restore("Field unavailable") end
                 return
             end
             ticks=ticks+1
@@ -110,7 +183,7 @@ function E.start(c,sky,P)
                 vh.timecycle_var_clear(trial)
                 expected=nil
                 vh.log("Borealis fixed field check "..matches.."/84")
-                if matches<81 then return fail("Unstable / choose a game scene") end
+                if matches<81 then return restore("Unstable") end
                 api.mode="custom"
                 api.note="Check passed"
             end
@@ -125,7 +198,7 @@ function E.start(c,sky,P)
             if count>0 then
                 misses=math.max(0,misses+(ok<count*.55 and 3 or -1))
                 api.note=string.format("Custom / %d of %d match",ok,count)
-                if misses>=12 then return fail("Signal lost / choose a game scene") end
+                if misses>=12 then return restore("Signal lost") end
             else api.note=sky.status() end
             return
         end
@@ -136,6 +209,15 @@ function E.start(c,sky,P)
                 vh.log("Borealis active "..E.looks[requested][1].." index "..owned)
             elseif now-submitted>1800 then
                 if previous and current==previous then owned=previous end
+                if requested==E.aurora and baseName=="Teal sky" and c.look==requested then
+                    -- Some builds may reject the teal modifier. Try the native star scene once.
+                    if owned and current==owned then clear() end
+                    owned,requested,submitted,previous,attempt,level=nil,nil,nil,nil,nil,nil
+                    baseName="Starlight"
+                    api.note="Trying Starlight for Aurora"
+                    vh.log("Borealis Aurora: teal unavailable, trying Starlight")
+                    return
+                end
                 return fail("No change / choose another scene")
             else return end
         end
@@ -147,7 +229,13 @@ function E.start(c,sky,P)
             api.note="Another game effect is active"
             return
         end
+        if owned and baseName=="Starlight" and requested==E.aurora and c.look==8 then
+            clearGlow()
+            requested=8
+        end
+        if c.look~=E.aurora then baseName="Teal sky" end
         if requested~=c.look then
+            if held[1] then clearGlow() end
             if not attempt or attempt~=c.look then
                 attempt=c.look
                 api.note="Preparing "..E.looks[c.look][1]
@@ -157,6 +245,7 @@ function E.start(c,sky,P)
             requested,submitted,previous=c.look,now,current
             attempt=nil
             local scene=E.looks[c.look]
+            if c.look==E.aurora and baseName=="Starlight" then scene=E.looks[8] end
             vh.native("GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER",signed(scene[2]),.65)
             -- Wait for a changed index before altering strength.
             level=nil
@@ -173,6 +262,7 @@ function E.start(c,sky,P)
                 level=c.strength
                 vh.native("GRAPHICS::SET_TIMECYCLE_MODIFIER_STRENGTH",level*.01)
             end
+            if requested==E.aurora then api.note=aurora(h) return end
             api.note=level==0 and "Strength is zero / increase to see" or "Active / "..E.looks[requested][1].." "..level.."%"
         end
     end

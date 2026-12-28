@@ -187,5 +187,5 @@ if metadata:
     import re
     ids=set(re.findall(r'0x[0-9A-F]{8}',Path("engine.lua").read_text().split("local function index")[0]))
     catalog={m["hash"].upper() for m in json.loads(metadata.read_text(encoding="utf-8"))["modifiers"]}
-    assert len(ids)==9 and all(k.upper() in catalog for k in ids)
-    print("9/9 scene IDs in public metadata")
+    assert len(ids)==10 and all(k.upper() in catalog for k in ids)
+    print("10/10 scene IDs in public metadata")

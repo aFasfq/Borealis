@@ -20,7 +20,7 @@ local function copy(c)
     for k,v in pairs(c) do t[k]=v end
     return t
 end
-function M.create(c,sky,P,save,state,looks)
+function M.create(c,sky,P,save,state,looks,aurora)
     local ui=vh.ui
     local title="BOREALIS    /    SKY STUDIO"
     local owner,page,preview,editing,before,dirty,confirm
@@ -35,6 +35,7 @@ function M.create(c,sky,P,save,state,looks)
         if c[k]==v then return end
         c[k]=v
         dirty=vh.ticks()+400
+        if k=="polarGlow" then state.retryGlow() end
         if k=="enabled" or k=="auto" or k=="sun" or k=="dark" then state.resume() end
         if k=="reflections" and not v then sky.wetPreview(false) end
     end
@@ -126,6 +127,19 @@ function M.create(c,sky,P,save,state,looks)
     function tabs.home()
         toggle("enabled","Sky effects")
         link("Choose a scene","scenes")
+        button("Enable Aurora",function() useScene(aurora) end,mint)
+        if state.mode=="preset" and c.look==aurora then
+            toggle("polarGlow","Night airglow")
+            if c.polarGlow then
+                ui.label("Night colour   /   #"..c.polarColour)
+                for _,p in ipairs({{"Jade","24F5A2"},{"Ice","50DFFF"},{"Violet","AE62FF"}}) do
+                    swatch(p[1],p[2],function()
+                        change("polarColour",p[2])
+                        state.retryGlow()
+                    end)
+                end
+            end
+        end
         if state.mode=="preset" then
             bar("strength","Strength")
             link(c.auto and "Day and night / Auto" or "Day and night / Manual","schedule")
@@ -167,7 +181,7 @@ function M.create(c,sky,P,save,state,looks)
     function tabs.scenes()
         ui.label("Select a name to apply it now.",mint)
         local hints={"Moonlit ground","Night skyline","Mist over water","Warm daylight",
-            "Clear daylight","Ground shade","Soft daylight","Blue night glow","Cool twilight"}
+            "Clear daylight","Ground shade","Soft daylight","Blue night glow","Cool twilight","Teal and jade"}
         for i,item in ipairs(looks) do
             local selected=state.mode=="preset" and c.look==i
             button((selected and "> " or "  ")..item[1].."    /    "..hints[i],
@@ -183,7 +197,7 @@ function M.create(c,sky,P,save,state,looks)
     function tabs.check()
         ui.label("Custom lighting needs stable game values.",mint)
         ui.label("The check releases the current game scene.")
-        ui.label("If it fails, select a game scene instead.")
+        ui.label("If it fails, the game scene returns.")
         button("Check and open custom lighting",function()
             if state.test() then go("home") end
         end)

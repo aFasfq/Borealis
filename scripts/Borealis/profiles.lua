@@ -59,9 +59,9 @@ function P.load(saved)
         if type(saved)~="table" then saved=vh.store.get("sky",{}) end
     end
     if type(saved)~="table" then saved={} end
-    local c={look=index(saved.look,9),auto=saved.look==nil,
-        sun=index(saved.sun or 4,9),dark=index(saved.dark or 8,9),strength=80,
-        shade=false,shadeDepth=65,bounce=50,rt=false,city=60,ssr=false,reflections=true,reflect=52,tint=72,steady=true,enabled=true,cycle=index(saved.cycle,3),twilight=72,clouds=true,
+    local c={look=index(saved.look,10),auto=saved.look==nil,
+        sun=index(saved.sun or 4,10),dark=index(saved.dark or 8,10),strength=80,
+        polarColour="24F5A2",polarGlow=true,shade=false,shadeDepth=65,bounce=50,rt=false,city=60,ssr=false,reflections=true,reflect=52,tint=72,steady=true,enabled=true,cycle=index(saved.cycle,3),twilight=72,clouds=true,
         moonlight=true,scattering=true,starlight=true,airglow=true,indoors=true}
     P.twilight(c,index(saved.twilightId,#P.twilights))
     day(c,index(saved.day,#P.days))

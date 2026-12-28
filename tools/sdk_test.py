@@ -226,12 +226,46 @@ local read=fake.mod_vh.timecycle_var
 local sample=0
 fake.mod_vh.timecycle_var=function(k)
  sample=sample+1
- if sample%4==0 then return .25 end
+ if sample>=8 and sample<=80 and sample%4==0 then return .25 end
  return read(k)
 end
-fake.frame(180)
+fake.frame(130)
 label("Unstable")
+fake.frame(90)
+assert(live>=0)
+click("Enable Aurora")
+fake.frame(120)
+label("glow #24F5A2")
+capture("aurora",fake.draws)
+click("Violet")
+fake.frame(80)
+label("glow #AE62FF")
+click("Done")
+assert(held()==4 and live==0x5220)
+fake.reload() fake.frame(150)
+assert(held()==4 and live==0x5220 and config().polarColour=="AE62FF")
+answer("CLOCK::GET_CLOCK_HOURS",12)
+fake.frame(4)
+assert(held()==0 and live==0x5220)
+answer("CLOCK::GET_CLOCK_HOURS",23)
+sample=0
+fake.mod_vh.timecycle_var=function(k)
+ if k=="sky_air_glow_intensity" then
+  sample=sample+1
+  if sample%4==0 then return .25 end
+ end
+ return read(k)
+end
+fake.frame(125)
+assert(held()==0 and live==0x5220)
 fake.press("DELETE") fake.frame(5)
+label("Teal sky only / glow unstable")
+fake.mod_vh.timecycle_var=read
+click("Jade")
+fake.frame(90)
+label("glow #24F5A2")
+click("Done")
+fake.press("PAGEDOWN") fake.frame(5)
 assert(held()==0 and live==-1)
 local submit=fake.natives["GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER"]
 fake.natives["GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER"]=function() end
@@ -270,6 +304,21 @@ fake.mod_vh.timecycle_var=function() return -100 end
 fake.frame(12)
 label("Signal lost")
 click("Done")
-assert(held()==0 and live==-1)
+fake.frame(100)
+assert(held()==0 and live>=0)
+fake.natives["GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER"]=function(id,duration)
+ if id~=0x4DE35220 then submit(id,duration) end
+end
+fake.mod_vh.timecycle_var=read
+fake.select("Borealis","Enable Aurora")
+fake.frame(270)
+assert(live==0x4246 and held()==4)
+fake.press("DELETE") fake.frame(5)
+label("Starlight / glow")
+click("Done")
+fake.select("Game scenes","Starlight") fake.frame(180)
+assert(live==0x4246 and held()==0)
+fake.press("PAGEDOWN") fake.frame(5)
+assert(live==-1 and held()==0)
 print("SDK passed: D-pad, persistent scenes, custom check, editor, wet roads, saves, conflict and flicker protection")
 """)
