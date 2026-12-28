@@ -124,6 +124,15 @@ local brightness=value(0,dense)
 P.night(c,10)
 assert(value(0,moon)<light and value(0,dense)>brightness)
 assert(value(0,band)>2 and value(0,"local_atmosphere_cloud_cirrus_density_x")==0)
+local clear=value(0,band)
+c.cover=100
+assert(value(0,band)<clear*.4)
+c.cover=0
+c.airglow=false
+local unlit=value(0,"ambient_sky_color_mult")
+c.low,c.high="FF0000","FF0000"
+assert(value(0,"ambient_sky_color_mult")==unlit)
+c.airglow=true
 c.stars=0
 assert(value(0,dense)==0 and value(0,"sky_stars_sparse_intensity_mult")==0)
 c.low,c.high="00FF00","8000FF"
@@ -175,3 +184,8 @@ if metadata:
     used={k.decode() for k in lua.globals().fields}
     assert len(used)==48 and used<=known,used-known
     print("48/48 names present in public metadata")
+    import re
+    ids=set(re.findall(r'0x[0-9A-F]{8}',Path("engine.lua").read_text().split("local function index")[0]))
+    catalog={m["hash"].upper() for m in json.loads(metadata.read_text(encoding="utf-8"))["modifiers"]}
+    assert len(ids)==9 and all(k.upper() in catalog for k in ids)
+    print("9/9 scene IDs in public metadata")

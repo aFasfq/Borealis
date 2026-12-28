@@ -1,4 +1,4 @@
-# Borealis Alpha 4
+# Borealis Alpha 5
 
 ## Install one copy
 
@@ -10,7 +10,7 @@ Press Delete with ViceMenu closed. You can also use F4 > Lua mods > Borealis Alp
 
 ## Game scenes
 
-Try Apricot in daylight or Moonlight at night. Cloud shadows needs clouds and direct light. Strength adjusts the selected game effect. Day and night lets you cycle separate slots for 07:00 and 19:00. Enable automatic switching to use them. Manual selection suspends the schedule.
+New installs start with Apricot by day and Starlight at night. Choose a Quick pair under Day and night to set both slots and enable the schedule. Cloud shadows needs clouds and direct light. Strength adjusts the selected game effect. Day and night lets you cycle separate slots for 07:00 and 19:00. Enable automatic switching to use them. Manual selection suspends the schedule.
 
 Target is your selection. Active means the modifier index changed, which does not prove the final image changed. If the game takes control, wait for the mission or effect to finish and select a scene again. Pause indoors releases effects while inside.
 

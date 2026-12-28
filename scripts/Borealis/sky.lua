@@ -207,11 +207,17 @@ function M.targets(c,hour,t,preview)
     local glow=arc(rgb(c.low),rgb(c.high),wave)
     local tint=c.tint*.01
     local chroma=c.airglow and n*tint or 0
-    local catch=blend(rgb(c.ray),glow,n)
-    local reflected=blend(catch,rim,gold)
-    local skyTint=blend(rgb("626262"),glow,chroma*.58)
+    -- Let clear moonlight cool the fill. A brighter aurora brings its colour
+    -- back into the haze and water, while overcast skies mute the response.
+    local cover=c.clouds and not c.steady and mix(c.dayCover,c.cover,n)*.01 or 0
+    local lunar=c.moonlight and not c.steady and rgb(c.moon) or rgb("C3D5FF")
+    local glowWeight=c.airglow and c.glow*.01*tint or 0
+    local catch=blend(rgb(c.ray),blend(lunar,glow,glowWeight),n)
+    local reflected=blend(blend(catch,rim,gold),after,blue*.62)
+    local skyTint=blend(rgb("626262"),glow,chroma*.58*c.glow*.01)
     local veil=blend(rgb(c.dayTint),rgb(c.cloud),n)
     local cirrus=mix(c.dayCover,c.cover,n)*.01
+    local clarity=1-cover*.44
     local contrast=mix(c.dayContrast,c.nightContrast,n)*.01
     local moon=c.moonlight and rgb(c.moon) or rgb("EAEFFF")
     local edge=blend(rgb("FFFCF7"),moon,n*.74)
@@ -239,10 +245,10 @@ function M.targets(c,hour,t,preview)
         out.sky_moon_col=blend(rgb("FFFFFF"),moon,n)
         out.sky_scattering_moon_illuminance={mix(.3,.20+.007*c.moonPower,n)}
         out.sky_moon_disc_size={mix(1,.70+.008*c.moonSize,n)}
-        out.sky_stars_sparse_intensity_mult={mix(1,stars*(1.94-.88*bias),dark)}
-        out.sky_stars_dense_intensity_mult={mix(1,stars*(.74+1.91*bias),dark)}
-        out.sky_stars_cloud_intensity_mult={mix(.33,c.band*.026,dark*dark)}
-        out.sky_stars_constellations_intensity_mult={mix(1,stars*(1.53-.45*bias),dark)}
+        out.sky_stars_sparse_intensity_mult={mix(1,stars*(1.94-.88*bias)*clarity,dark)}
+        out.sky_stars_dense_intensity_mult={mix(1,stars*(.74+1.91*bias)*clarity,dark)}
+        out.sky_stars_cloud_intensity_mult={mix(.33,c.band*.026*clarity*clarity,dark*dark)}
+        out.sky_stars_constellations_intensity_mult={mix(1,stars*(1.53-.45*bias)*clarity,dark)}
     end
     if c.steady then
         -- Leave volumetric clouds, lunar lighting and atmospheric density to the engine.
@@ -270,7 +276,7 @@ function M.targets(c,hour,t,preview)
         local strength=c.reflect*.01
         if c.ssr then out.reflection_ssr_opaque_enabled={1} end
         out.reflection_tweak_directional={.55+.45*strength}
-        out.indirect_light_sky_multiplier={1+.65*strength}
+        out.indirect_light_sky_multiplier={1+strength*clarity*mix(.48,.16+.28*glowWeight,n)}
         out.ambient_sky_color_mult=blend({1,1,1},reflected,strength*.42)
     end
     if wetUntil>0 and vh.ticks()<wetUntil then

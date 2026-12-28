@@ -8,6 +8,8 @@ E.looks={
     {"Clear air",0x85F8C434,"Lower fog and clearer blue daylight"},
     {"Cloud shadows",0x49C75C02,"Cloud shade on the ground in daylight"},
     {"Coastal haze",0x5593FA80,"Soft, hazy daylight"},
+    {"Starlight",0x44864246,"Blue airglow and stars after dark"},
+    {"Blue hour",0xBE9A2B66,"Cool sunlit sky around dawn and dusk"},
 }
 local function index()
     local i=vh.native("GRAPHICS::GET_TIMECYCLE_MODIFIER_INDEX")
@@ -78,7 +80,7 @@ function E.start(c,sky,P)
 
         local now=vh.ticks()
         local ped=vh.native("PLAYER::PLAYER_PED_ID")
-        if not ped or vh.native("CAM::IS_SCREEN_FADED_OUT") or
+        if not ped or ped==0 or vh.native("CAM::IS_SCREEN_FADED_OUT") or
             (c.indoors and vh.native("INTERIOR::GET_INTERIOR_FROM_ENTITY",ped)~=0) then
             if ready~=0 then api.release() end
             api.note="Paused / loading or indoors"
@@ -115,10 +117,11 @@ function E.start(c,sky,P)
             return
         end
         if api.mode=="custom" then
+            -- Read the preceding frame before fresh edits can hide a rejected write.
+            local count,ok=sky.sample()
             sky.frame(c,preview)
             local n=sky.lighting(h+m/60,c.cycle)
             api.group=n==0 and "day" or n==1 and "night" or h<12 and "dawn" or "dusk"
-            local count,ok=sky.sample()
             if count>0 then
                 misses=math.max(0,misses+(ok<count*.55 and 3 or -1))
                 api.note=string.format("Custom / %d of %d match",ok,count)
@@ -152,10 +155,11 @@ function E.start(c,sky,P)
                 return
             end
             requested,submitted,previous=c.look,now,current
+            attempt=nil
             local scene=E.looks[c.look]
-            vh.native("GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER",signed(scene[2]),0.0)
-            level=c.strength
-            vh.native("GRAPHICS::SET_TIMECYCLE_MODIFIER_STRENGTH",level*.01)
+            vh.native("GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER",signed(scene[2]),.65)
+            -- Wait for a changed index before altering strength.
+            level=nil
             api.note="Waiting for game confirmation"
             local applied=index()
             if applied and applied~=previous then
@@ -169,7 +173,7 @@ function E.start(c,sky,P)
                 level=c.strength
                 vh.native("GRAPHICS::SET_TIMECYCLE_MODIFIER_STRENGTH",level*.01)
             end
-            api.note="Active / "..E.looks[requested][1].." "..level.."%"
+            api.note=level==0 and "Strength is zero / increase to see" or "Active / "..E.looks[requested][1].." "..level.."%"
         end
     end
     function api.resume()

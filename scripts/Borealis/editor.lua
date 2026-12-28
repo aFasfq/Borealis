@@ -150,17 +150,35 @@ function M.create(c,sky,P,save,state,looks)
         button("07:00   Day   /   "..looks[c.sun][1],function() change("sun",c.sun%#looks+1) end)
         button("19:00   Night   /   "..looks[c.dark][1],function() change("dark",c.dark%#looks+1) end)
         ui.label("Select a time slot to cycle its scene.")
+        ui.label("QUICK PAIRS   /   Applies both slots",mint)
+        local function schedule(label,sun,dark)
+            button(label,function()
+                change("sun",sun)
+                change("dark",dark)
+                change("auto",true)
+                state.resume()
+            end)
+        end
+        schedule("Apricot   /   Starlight",4,8)
+        schedule("Cloud shadows   /   Moonlight",6,1)
+        schedule("Blue hour   /   Sea fog",9,3)
         ui.label("Choosing a scene manually pauses the schedule.")
     end
     function tabs.scenes()
         ui.label("Select a name to apply it now.",mint)
+        local hints={"Moonlit ground","Night skyline","Mist over water","Warm daylight",
+            "Clear daylight","Ground shade","Soft daylight","Blue night glow","Cool twilight"}
         for i,item in ipairs(looks) do
             local selected=state.mode=="preset" and c.look==i
-            button((selected and "> " or "  ")..item[1],function() useScene(i) end,selected and mint or nil)
+            button((selected and "> " or "  ")..item[1].."    /    "..hints[i],
+                function() useScene(i) end,selected and mint or nil)
         end
-        ui.label(looks[c.look][3])
-        bar("strength","Strength")
-        if state.mode=="custom" then link("Custom night scenes","nightList") end
+        if state.mode=="custom" then
+            link("Custom night scenes","nightList")
+        else
+            ui.label(looks[c.look][3],mint)
+            bar("strength","Strength")
+        end
     end
     function tabs.check()
         ui.label("Custom lighting needs stable game values.",mint)
@@ -186,6 +204,7 @@ function M.create(c,sky,P,save,state,looks)
         bar("stars","Stars")
         bar("dense","Star density")
         bar("band","Galaxy")
+        if not c.steady and c.clouds then ui.label("Heavy cloud softens stars and the galaxy.") end
         if full() then
             bar("speed","Drift")
             link("Moon and cloud details","moon")
@@ -221,7 +240,7 @@ function M.create(c,sky,P,save,state,looks)
         pair("Show sunrise",function() preview="dawn" end,"Show sunset",function() preview="dusk" end)
         row(7,8) row(9,10)
         bar("twilight","Warmth")
-        ui.label("The rim colours the horizon. Afterglow follows.")
+        ui.label("Afterglow also tints reflected sky light.")
         ui.label("Dawn 04:30 - 07:00    Dusk 17:00 - 19:30")
     end
     function tabs.colours()

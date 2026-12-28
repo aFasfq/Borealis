@@ -47,23 +47,28 @@ local live=-1
 local submissions=0
 fake.natives["GRAPHICS::GET_TIMECYCLE_MODIFIER_INDEX"]=function()return live end
 fake.natives["GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER"]=function(id,duration)
+ assert(duration>.5 and duration<1)
  live=id&0xffff submissions=submissions+1
 end
 fake.natives["GRAPHICS::CLEAR_TIMECYCLE_MODIFIER"]=function()live=-1 end
-fake.natives["GRAPHICS::SET_TIMECYCLE_MODIFIER_STRENGTH"]=function(x) assert(x>=0 and x<=1) end
+local writes=0
+fake.natives["GRAPHICS::SET_TIMECYCLE_MODIFIER_STRENGTH"]=function(x)
+ assert(x>=0 and x<=1 and live>=0)
+ writes=writes+1
+end
 fake.load(folder)
 fake.frame(100)
-assert(held()==0 and live>=0 and submissions==1)
+assert(held()==0 and live>=0 and submissions==1 and live==0x4246)
 local unique={}
 for i,label in ipairs(fake.labels("Game scenes")) do
- if i<=7 then
+ if i<=9 then
   fake.select("Game scenes",label)
   fake.frame(80)
   assert(held()==0 and not unique[live])
   unique[live]=true
  end
 end
-assert(submissions==7)
+assert(submissions==10)
 setmetatable(fake.game_timecycle,{__index=function()return .25 end})
 local function label(name)
  local names={}
@@ -94,6 +99,13 @@ end
 pad("down") pad("a")
 label("Select a name")
 capture("scenes",fake.draws)
+local before=submissions
+click("Starlight")
+click("Apricot")
+click("Sea fog")
+fake.frame(75)
+label("Active / Sea fog")
+assert(submissions==before+1)
 click("Moonlight")
 fake.frame(24)
 label("Active / Moonlight")
@@ -101,13 +113,30 @@ click("Studio home")
 click("Day and night")
 click("Switch scenes")
 fake.frame(60)
-label("Active / Moonlight")
+label("Active / Starlight")
 answer("CLOCK::GET_CLOCK_HOURS",7)
 fake.frame(60)
-label("Active / Clear air")
+label("Active / Apricot")
 answer("CLOCK::GET_CLOCK_HOURS",19)
 fake.frame(60)
+label("Active / Starlight")
+click("Cloud shadows   /   Moonlight")
+fake.frame(65)
 label("Active / Moonlight")
+click("Apricot   /   Starlight")
+fake.frame(60)
+label("Active / Starlight")
+capture("schedule",fake.draws)
+fake.reload()
+fake.frame(120)
+assert(config().auto and config().dark==8 and config().sun==4)
+fake.press("DELETE") fake.frame(5)
+label("Active / Starlight")
+click("Day and night")
+answer("CLOCK::GET_CLOCK_HOURS",8)
+fake.frame(75)
+label("Active / Apricot")
+answer("CLOCK::GET_CLOCK_HOURS",23)
 click("Switch scenes")
 click("Studio home")
 click("Custom colours")
@@ -217,5 +246,30 @@ label("Active / Cloud shadows")
 click("Done")
 fake.press("PAGEDOWN") fake.frame(5)
 assert(live==-1 and held()==0)
+local scheduled
+fake.natives["GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER"]=function(id) scheduled=id&0xffff end
+local old=writes
+fake.press("PAGEUP") fake.frame(65)
+assert(scheduled and live==-1 and writes==old)
+live=scheduled
+fake.frame(120)
+assert(writes==old+1)
+answer("INTERIOR::GET_INTERIOR_FROM_ENTITY",1)
+fake.frame(3)
+assert(live==-1)
+answer("INTERIOR::GET_INTERIOR_FROM_ENTITY",0)
+fake.natives["GRAPHICS::SET_TRANSITION_TIMECYCLE_MODIFIER"]=submit
+fake.frame(100)
+assert(live>=0)
+fake.mod_vh.timecycle_var=read
+fake.press("DELETE") fake.frame(5)
+click("Custom colours")
+click("Check and open")
+fake.frame(180)
+fake.mod_vh.timecycle_var=function() return -100 end
+fake.frame(12)
+label("Signal lost")
+click("Done")
+assert(held()==0 and live==-1)
 print("SDK passed: D-pad, persistent scenes, custom check, editor, wet roads, saves, conflict and flicker protection")
 """)
