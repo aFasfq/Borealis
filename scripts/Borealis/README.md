@@ -1,35 +1,20 @@
-# Borealis 1.1.0
+# Borealis Alpha 1
 
-A Lua sky effects mod for ViceHook 0.28.1 or newer. On Tequila, Classic and Experimental Native PC share one mods folder beside tequila.exe. Use in single-player. The ZIP contains the complete scripts/Borealis folder. Extract it in the mods folder containing ViceMenu.asi or ViceLua.asi. Keep all eight .bin density maps with the Lua files. Reload Lua mods from ViceMenu or restart the game.
+Install the scripts folder into the mods directory alongside ViceMenu.asi or ViceLua.asi. On Tequila, use the shared mods directory beside tequila.exe. Both renderers use the same installation. Tested offline with ViceHook 0.28.1 and 0.36.0. Live appearance is unverified.
 
-## First view
+## Try it
 
-Go outside at 22:00, face open sky and tilt up about 20 degrees. Press Page Up to cycle night scenes and Page Down to switch the mod off or on. With ViceMenu, open Lua mods > Borealis. With ViceLua alone, the two hotkeys work and the settings pages are hidden.
+In story mode, go outside after dark. Open ViceMenu > Lua mods > Borealis Alpha. Select Check sky status. A fully supported game should report 25 held fields at night and 14 during the day. The game can support fewer. See ViceHook.log for the names. If nothing is held outdoors, wait five seconds and try again.
 
-* Polar Lights layers two moving green and violet curtains over a faint star band.
-* Andromeda places three spiral galaxies around the sky. Rotate the sky if you're between them.
-* Milky Way favours a dense star field with blue and apricot dust.
-* Rose Nebula combines both galaxy layers with magenta light.
-* Glacial Storm adds ice blue curtains behind drifting clouds.
-* Solar Flare warms the sky with red dust, amber light and stars.
-* Cirrus keeps only the cloud layer.
+* Page Up cycles night scenes. Page Down switches all effects off or on.
+* Lighting follows the game clock by default. Dawn runs from 04:30 to 07:00. Dusk runs from 17:00 to 19:30. Fixed palettes do not move the sun, moon or clock.
+* Day and twilight controls scattering, daytime cloud lighting, high-cloud density and warm twilight highlights.
+* Night sky controls two airglow colours, their drift speed, cloud lighting, moon colour, star brightness, the existing galactic cloud and high-cloud density.
+* Colours take six hex digits such as 42FFD0. The engine applies exposure and scattering, so the sky may differ from a flat swatch.
+* Switching scenes replaces edits to that scene. Your active settings persist. Reset night palette restores its defaults. Reset day palette also restores twilight warmth.
+* Game controls lets you release each group independently. If another mod manages the sky, let only one mod hold each field.
+* ViceLua without ViceMenu uses hotkeys and stored settings.
 
-## Day and night
+The mod controls the game's existing sky. Airglow changes colour across the atmosphere. There are no painted aurora curtains or spiral textures. Weather still determines low clouds and storms. No HUD drawing or game archive edits are used.
 
-Select Game clock, Always day or Always night. The last two only change the overlay. The game clock continues as usual. Sunrise blends from 04:30 to 07:00 and sunset from 17:00 to 19:30. Use Check sky status to see the time and percentage of night lighting.
-
-Trade Winds, Porcelain, Thunderheads and Clear Air set day colour and coverage. Choose a custom hex colour or adjust Day coverage separately. Sunrise and sunset controls the warmth of the cloud highlights. Night scene and Night coverage are independent of daytime choices.
-
-## Controls
-
-Light and colour accepts six RGB hex digits without the #. Try 42FFD0 for mint or FF508C for coral. Adjust the four intensity and density controls independently. Changing scene replaces your current colours, effect levels and cloud coverage with its defaults. The active setup is saved to store.json.
-
-Motion, horizon and quality controls the animation speed, sky rotation, horizon clearance and particle count. Speed zero freezes animation. Raise clearance in cities, or use Page Down indoors if an interior isn't detected. Try Light detail if frame time rises. Clouds remain available throughout the day.
-
-Day and night coverage control the generated cloud layer. Zero removes these clouds. The game can still have its own clouds. Optional game coverage tries candidate timecycle names and requests a value from 0 to 1 only if a compatible variable is found. Its meaning and availability depend on the game build and have not been verified live. Check game cloud support shows detection status. Disable the option to release the override. No clock or weather preset is forced.
-
-## Rendering limits
-
-The camera projects sky directions onto ViceHook's overlay. It has no scene depth. Trees, buildings, vehicles, UI and unrecognized interiors can have effects drawn over them. The horizon guard and interior check reduce this. The layer fades during steep camera rolls. This does not replace game sky textures or affect reflections and lighting. Tested offline with Lua 5.4 and the ViceHook 0.28.1 and 0.36.0 template simulators. Live camera alignment, GPU performance and native cloud support remain unverified.
-
-To remove, turn off the mod and move scripts/Borealis out of scripts with the game closed. Keep store.json if you want your settings.
+To uninstall, turn off the mod, close the game and move scripts/Borealis out of the scripts folder. Keep store.json to retain settings.

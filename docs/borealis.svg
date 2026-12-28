@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 252" width="1100" height="252">
+<defs>
+<linearGradient id="deep" x2="1" y2="1"><stop stop-color="#061324"/><stop offset=".6" stop-color="#112341"/><stop offset="1" stop-color="#432461"/></linearGradient>
+<linearGradient id="glow" x2="0" y2="1"><stop stop-color="#825dff" stop-opacity="0"/><stop offset=".67" stop-color="#3ecedc" stop-opacity=".2"/><stop offset="1" stop-color="#70ffbe" stop-opacity=".85"/></linearGradient>
+</defs>
+<rect width="1100" height="252" rx="20" fill="url(#deep)"/>
+<g fill="#d6f7ff"><circle cx="45" cy="74" r="1.6" opacity=".2"/>
+<circle cx="364" cy="103" r="0.8" opacity=".3"/>
+<circle cx="683" cy="190" r="0.8" opacity=".4"/>
+<circle cx="1002" cy="95" r="0.8" opacity=".5"/>
+<circle cx="221" cy="58" r="0.8" opacity=".6"/>
+<circle cx="540" cy="79" r="0.8" opacity=".7"/>
+<circle cx="859" cy="158" r="0.8" opacity=".8"/>
+<circle cx="78" cy="55" r="0.8" opacity=".9"/>
+<circle cx="397" cy="10" r="0.8" opacity=".2"/>
+<circle cx="716" cy="23" r="1.6" opacity=".3"/>
+<circle cx="1035" cy="94" r="0.8" opacity=".4"/>
+<circle cx="254" cy="223" r="0.8" opacity=".5"/>
+<circle cx="573" cy="170" r="0.8" opacity=".6"/>
+<circle cx="892" cy="175" r="0.8" opacity=".7"/>
+<circle cx="111" cy="238" r="0.8" opacity=".8"/>
+<circle cx="430" cy="119" r="0.8" opacity=".9"/>
+<circle cx="749" cy="58" r="0.8" opacity=".2"/>
+<circle cx="1068" cy="55" r="0.8" opacity=".3"/>
+<circle cx="287" cy="110" r="1.6" opacity=".4"/>
+<circle cx="606" cy="223" r="0.8" opacity=".5"/>
+<circle cx="925" cy="154" r="0.8" opacity=".6"/>
+<circle cx="144" cy="143" r="0.8" opacity=".7"/>
+<circle cx="463" cy="190" r="0.8" opacity=".8"/>
+<circle cx="782" cy="55" r="0.8" opacity=".9"/>
+<circle cx="1" cy="218" r="0.8" opacity=".2"/>
+<circle cx="320" cy="199" r="0.8" opacity=".3"/>
+<circle cx="639" cy="238" r="0.8" opacity=".4"/>
+<circle cx="958" cy="95" r="1.6" opacity=".5"/>
+<circle cx="177" cy="10" r="0.8" opacity=".6"/>
+<circle cx="496" cy="223" r="0.8" opacity=".7"/>
+<circle cx="815" cy="14" r="0.8" opacity=".8"/>
+<circle cx="34" cy="103" r="0.8" opacity=".9"/>
+<circle cx="353" cy="10" r="0.8" opacity=".2"/>
+<circle cx="672" cy="215" r="0.8" opacity=".3"/>
+<circle cx="991" cy="238" r="0.8" opacity=".4"/>
+<circle cx="210" cy="79" r="0.8" opacity=".5"/>
+<circle cx="529" cy="218" r="1.6" opacity=".6"/>
+<circle cx="848" cy="175" r="0.8" opacity=".7"/>
+<circle cx="67" cy="190" r="0.8" opacity=".8"/>
+<circle cx="386" cy="23" r="0.8" opacity=".9"/>
+<circle cx="705" cy="154" r="0.8" opacity=".2"/>
+<circle cx="1024" cy="103" r="0.8" opacity=".3"/>
+<circle cx="243" cy="110" r="0.8" opacity=".4"/>
+<circle cx="562" cy="175" r="0.8" opacity=".5"/>
+<circle cx="881" cy="58" r="0.8" opacity=".6"/>
+<circle cx="100" cy="239" r="1.6" opacity=".7"/>
+<circle cx="419" cy="238" r="0.8" opacity=".8"/>
+<circle cx="738" cy="55" r="0.8" opacity=".9"/>
+<circle cx="1057" cy="170" r="0.8" opacity=".2"/>
+<circle cx="276" cy="103" r="0.8" opacity=".3"/>
+<circle cx="595" cy="94" r="0.8" opacity=".4"/>
+<circle cx="914" cy="143" r="0.8" opacity=".5"/>
+<circle cx="133" cy="10" r="0.8" opacity=".6"/>
+<circle cx="452" cy="175" r="0.8" opacity=".7"/>
+<circle cx="771" cy="158" r="1.6" opacity=".8"/>
+<circle cx="1090" cy="199" r="0.8" opacity=".9"/>
+<circle cx="309" cy="58" r="0.8" opacity=".2"/>
+<circle cx="628" cy="215" r="0.8" opacity=".3"/>
+<circle cx="947" cy="190" r="0.8" opacity=".4"/>
+<circle cx="166" cy="223" r="0.8" opacity=".5"/>
+<circle cx="485" cy="74" r="0.8" opacity=".6"/>
+<circle cx="804" cy="223" r="0.8" opacity=".7"/>
+<circle cx="23" cy="190" r="0.8" opacity=".8"/>
+<circle cx="342" cy="215" r="1.6" opacity=".9"/>
+<circle cx="661" cy="58" r="0.8" opacity=".2"/>
+<circle cx="980" cy="199" r="0.8" opacity=".3"/>
+<circle cx="199" cy="158" r="0.8" opacity=".4"/>
+<circle cx="518" cy="175" r="0.8" opacity=".5"/>
+<circle cx="837" cy="10" r="0.8" opacity=".6"/>
+<circle cx="56" cy="143" r="0.8" opacity=".7"/></g>
+<g fill="url(#glow)"><path opacity=".1" d="M 425 0 H 1080 V 100 C 890 -45 786 320 700 157 S 506 210 425 188 Z"/>
+<path opacity=".2" d="M 425 0 H 1080 V 107 C 890 -42 786 316 700 160 S 506 210 425 188 Z"/>
+<path opacity=".3" d="M 425 0 H 1080 V 114 C 890 -39 786 312 700 163 S 506 210 425 188 Z"/>
+<path opacity=".4" d="M 425 0 H 1080 V 121 C 890 -36 786 308 700 166 S 506 210 425 188 Z"/>
+<path opacity=".5" d="M 425 0 H 1080 V 128 C 890 -33 786 304 700 169 S 506 210 425 188 Z"/>
+<path opacity=".6" d="M 425 0 H 1080 V 135 C 890 -30 786 300 700 172 S 506 210 425 188 Z"/>
+<path opacity=".7" d="M 425 0 H 1080 V 142 C 890 -27 786 296 700 175 S 506 210 425 188 Z"/>
+<path opacity=".8" d="M 425 0 H 1080 V 149 C 890 -24 786 292 700 178 S 506 210 425 188 Z"/>
+<path opacity=".9" d="M 425 0 H 1080 V 156 C 890 -21 786 288 700 181 S 506 210 425 188 Z"/></g>
+<g font-family="Segoe UI,Arial,sans-serif"><text x="54" y="65" fill="#79f2d5" font-size="16" letter-spacing="5">VICEHOOK    /    ALPHA 01</text>
+<text x="49" y="154" fill="#f1f6ff" font-size="86" letter-spacing="-3" font-weight="700">Borealis</text>
+<text x="55" y="204" fill="#b4cce4" font-size="21">Daylight, airglow and stars</text></g></svg>

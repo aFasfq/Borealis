@@ -10,11 +10,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install lupa pillow numpy
+      - run: python -m pip install lupa
       - run: python tools/check.py
       - run: python tools/package.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Borealis-install
-          path: dist/*.zip
+          name: Borealis-alpha
+          path: dist/*.zip*
           if-no-files-found: error
