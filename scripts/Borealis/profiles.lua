@@ -53,12 +53,13 @@ end
 local function index(v,limit)
     return type(v)=="number" and math.tointeger(v) and v>=1 and v<=limit and v or 1
 end
-function P.load()
-    local saved=vh.store.get("atmosphere",nil)
-    local legacy=type(saved)~="table"
-    if legacy then saved=vh.store.get("sky",{}) end
+function P.load(saved)
+    if saved==nil then
+        saved=vh.store.get("atmosphere",nil)
+        if type(saved)~="table" then saved=vh.store.get("sky",{}) end
+    end
     if type(saved)~="table" then saved={} end
-    local c={steady=true,enabled=true,cycle=index(saved.cycle,3),twilight=72,clouds=true,
+    local c={reflections=true,reflect=52,tint=72,steady=true,enabled=true,cycle=index(saved.cycle,3),twilight=72,clouds=true,
         moonlight=true,scattering=true,starlight=true,airglow=true,indoors=true}
     P.twilight(c,index(saved.twilightId,#P.twilights))
     day(c,index(saved.day,#P.days))

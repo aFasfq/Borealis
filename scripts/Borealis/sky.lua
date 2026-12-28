@@ -40,6 +40,14 @@ field("clouds","local_atmosphere_sky_intensity")
 field("clouds","local_atmosphere_cloud_multi_scatter_radiance_scale")
 field("moonlight","sky_scattering_moon_illuminance")
 field("moonlight","sky_moon_disc_size")
+field("scattering","sky_scattering_sky_col",true)
+field("reflections","reflection_ssr_opaque_enabled")
+field("reflections","reflection_tweak_directional")
+field("reflections","indirect_light_sky_multiplier")
+field("reflections","ambient_sky_color_mult",true)
+field("wet","maximum_wetness")
+field("wet","minimum_wetness")
+field("wet","puddle_detect_disabled")
 
 local function finite(x) return type(x)=="number" and abs(x)<math.huge end
 local function release(g)
@@ -50,11 +58,23 @@ local function release(g)
 end
 local due,previous,phase=0,nil,0
 local blockedAt,readyAt
+local wetUntil,reportAt,reason=0,nil,nil
+local activeNight=0
+function M.night() return activeNight end
+function M.wetSeconds() return math.max(0,math.ceil((wetUntil-vh.ticks())/1000)) end
+function M.wetPreview(on)
+    wetUntil=on and vh.ticks()+60000 or 0
+    due=0
+end
+function M.report(label)
+    reportAt,reason=vh.ticks()+1350,label
+end
 local status="Waiting for an outdoor game frame"
 function M.release()
     for _,g in ipairs(groups) do release(g) end
     previous,due=nil,0
     blockedAt,readyAt=nil,nil
+    wetUntil=0
     status="Released all sky controls"
 end
 function M.status() return status end
@@ -135,8 +155,11 @@ local function arc(a,b,t)
     return {channel(5),channel(3),channel(1)}
 end
 
-function M.targets(c,hour,t)
-    local n,transition=M.lighting(hour,c.cycle)
+local previewHours={night=0,day=12,dawn=5.75,dusk=18.25}
+function M.targets(c,hour,t,preview)
+    local fixed=previewHours[preview]
+    hour=fixed or hour
+    local n,transition=M.lighting(hour,fixed and 1 or c.cycle)
     -- Golden rims peak on the daylight side. Violet fill peaks later at dusk,
     -- earlier at dawn. Both weights reach zero at the endpoints.
     local amount=c.twilight*.01
@@ -149,13 +172,18 @@ function M.targets(c,hour,t)
     -- A fixed hue and energy in Steady mode, even if a legacy save has nonzero speed.
     if c.steady then wave,pulse=.22,.88 end
     local glow=arc(rgb(c.low),rgb(c.high),wave)
+    local tint=c.tint*.01
+    local chroma=c.airglow and n*tint or 0
+    local catch=blend(rgb(c.ray),glow,n)
+    local reflected=blend(catch,rim,gold)
+    local skyTint=blend(rgb("626262"),glow,chroma*.58)
     local veil=blend(rgb(c.dayTint),rgb(c.cloud),n)
     local cirrus=mix(c.dayCover,c.cover,n)*.01
     local contrast=mix(c.dayContrast,c.nightContrast,n)*.01
     local moon=c.moonlight and rgb(c.moon) or rgb("EAEFFF")
     local edge=blend(rgb("FFFCF7"),moon,n*.74)
     local halo=blend(rgb("939393"),rim,gold*.85)
-    local upper=blend(rgb(c.ray),rgb("1C419C"),n)
+    local upper=blend(blend(rgb(c.ray),rgb("1C419C"),n),glow,chroma*.54)
     local out={
         sky_new_ray_scattering_col=blend(upper,rgb(c.upper),blue*.88),
         sky_new_ray_scattering_intensity={mix(.98-.0035*c.depth,.86,n)},
@@ -174,7 +202,7 @@ function M.targets(c,hour,t)
         local bias=c.dense*.01
         local stars=c.stars*.01
         out.sky_air_glow_base_color=glow
-        out.sky_air_glow_intensity={.0052*c.glow*dark*pulse}
+        out.sky_air_glow_intensity={.008*c.glow*dark*pulse}
         out.sky_moon_col=blend(rgb("FFFFFF"),moon,n)
         out.sky_scattering_moon_illuminance={mix(.3,.20+.007*c.moonPower,n)}
         out.sky_moon_disc_size={mix(1,.70+.008*c.moonSize,n)}
@@ -188,16 +216,47 @@ function M.targets(c,hour,t)
         -- During the night hold only the star field and a constant airglow.
         for key in pairs(out) do
             if not (key:find("^sky_stars_") or key:find("^sky_air_glow_")
-                or (n<1 and (key=="sky_new_ray_scattering_col" or key=="sky_new_mie_scattering_col"))) then
+                or key=="sky_new_ray_scattering_col" or (n<1 and key=="sky_new_mie_scattering_col")) then
                 out[key]=nil
             end
         end
     end
+    if chroma>0 then out.sky_scattering_sky_col=skyTint end
+    -- These act on existing reflective surfaces. Wetness is a separate, timed opt-in.
+    if c.reflections then
+        local strength=c.reflect*.01
+        out.reflection_ssr_opaque_enabled={1}
+        out.reflection_tweak_directional={.55+.45*strength}
+        out.indirect_light_sky_multiplier={1+.65*strength}
+        out.ambient_sky_color_mult=blend({1,1,1},reflected,strength*.42)
+    end
+    if wetUntil>0 and vh.ticks()<wetUntil then
+        out.maximum_wetness={1}
+        out.minimum_wetness={.85}
+        out.puddle_detect_disabled={0}
+    end
     return out,n
 end
 
-function M.frame(c)
+function M.frame(c,preview)
     local now=vh.ticks()
+    if reportAt and now>=reportAt then
+        reportAt=nil
+        local read,matched,detail=0,0,{}
+        for _,g in ipairs(groups) do
+            if g.last then
+                for i,name in ipairs(g.names) do
+                    local actual=vh.timecycle_var(name)
+                    read=read+1
+                    if finite(actual) and abs(actual-g.last[i])<.025 then
+                        matched=matched+1
+                    else detail[#detail+1]=name end
+                end
+            end
+        end
+        vh.log(string.format("Borealis %s | %s | readback %d/%d | %s",
+            reason,status,matched,read,table.concat(detail,", ")))
+    end
     if now<due then return end
     due=now+33
     if not c.enabled then return end
@@ -220,12 +279,13 @@ function M.frame(c)
     local dt=previous and math.min(.08,(now-previous)*.001) or .033
     previous=now
     if not c.steady then phase=phase+dt*c.speed*.0024 end
-    local values,night=M.targets(c,h+m/60,phase)
+    local values,night=M.targets(c,h+m/60,phase,preview)
+    activeNight=night
     local total,unavailable=0,0
-    local factor=1-exp(-dt*2.1)
+    local factor=1-exp(-dt*5.2)
     for _,g in ipairs(groups) do
-        local target=c[g.category] and values[g.key]
-        total=total+apply(g,target,now,factor)
+        local target=(g.category=="wet" or c[g.category]) and values[g.key]
+        total=total+apply(g,target,now,g.category=="wet" and 1 or factor)
         if target and g.ready==false then unavailable=unavailable+#g.names end
     end
     status=string.format("%02d:%02d | %d%% night | %d held | %d unavailable",h,m,night*100//1,total,unavailable)

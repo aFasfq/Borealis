@@ -12,6 +12,7 @@ local held,available,refused,seen={},{},{},{}
 local legacy={sky={scene=4,cycle=1,dayCover=44,low="FF488F",cover=19,glow=-15}}
 vh={
     store={get=function(k,fallback)return legacy[k] or fallback end},
+    log=function()end,
     ticks=function() return now end,
     native=function(k)
         if k=="PLAYER::PLAYER_PED_ID" then return 1 end
@@ -46,6 +47,20 @@ local steadyWrites=writeCount
 for i=1,1800 do tick(50) end
 assert(writeCount==steadyWrites,"Steady mode must settle completely")
 assert(not held.sky_moon_disc_size and not held.local_atmosphere_cloud_cirrus_density_y)
+assert(held.sky_scattering_sky_col_r and held.reflection_ssr_opaque_enabled)
+sky.wetPreview(true)
+tick(50)
+assert(held.minimum_wetness==.85 and held.puddle_detect_disabled==0)
+tick(60001)
+assert(not held.minimum_wetness and not held.maximum_wetness and not held.puddle_detect_disabled)
+c.reflections=false
+tick(50)
+assert(not held.reflection_ssr_opaque_enabled and not held.ambient_sky_color_mult_g)
+c.reflections=true
+c.cycle=3
+assert(select(2,sky.targets(c,0,0,"day"))==0)
+assert(select(2,sky.targets(c,0,0,"dusk"))==.5)
+c.cycle=1
 sky.release()
 c.steady=false
 local last=1
@@ -146,5 +161,5 @@ print("Timing, cleanup, unavailable variables and recovery passed")
 if metadata:
     known={key for m in json.loads(metadata.read_text(encoding='utf-8'))['modifiers'] for key in m['sample']}
     used={k.decode() for k in lua.globals().fields}
-    assert len(used)==32 and used<=known,used-known
-    print("32/32 names present in public metadata")
+    assert len(used)==44 and used<=known,used-known
+    print("44/44 names present in public metadata")

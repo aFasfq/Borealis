@@ -1,25 +1,24 @@
-# Borealis Alpha 2
+# Borealis Alpha 3
 
-With the game closed, extract the release ZIP into the mods directory containing ViceMenu.asi or ViceLua.asi. In Tequila, Classic and Experimental Native PC share the mods folder beside tequila.exe. Keep store.json when upgrading. Verified with ViceHook 0.28.1 and 0.36.0 simulators. Live visuals are unverified.
+## Install one copy
 
-## Change the night sky
+Extract the release ZIP into the mods folder beside ViceMenu.asi or ViceLua.asi. Alternatively, put the standalone main.lua from GitHub Releases into mods/scripts/Borealis by itself. The main.lua in the source tree requires the other modules. Both Tequila renderers share the same mods folder. Keep store.json to preserve edits. Use only one copy.
 
-1. Go outdoors after dark. Open F4 > Lua mods > Borealis Alpha > Night scene.
-2. Select a named preset and press Enter. Use Current selection to check it. Page Up also cycles the list with the menu closed. Page Down turns the mod off or on.
-3. Lighting > Game clock blends dawn from 04:30 to 07:00 and dusk from 17:00 to 19:30. Night palette forces the night colours. It cannot move the sun or make stars visible in bright daylight. Day palette keeps the night selection saved but inactive.
+## Sky Studio
 
-## If you see flickering
+Press Delete with ViceMenu closed. You can also use F4 > Lua mods > Borealis Alpha > Open sky studio. The standalone file without a manifest appears as Borealis. Drag the title to move the panel. Use the mouse or arrows and Enter. Escape or Done closes the panel. Page Up cycles nights with the menu closed. Page Down releases or restores effects.
 
-Steady mode is on by default. It holds fixed airglow and stars at night, leaves volumetric clouds and the moon to the game and restricts daytime changes to scattering colours. After settling at night it stops updating the held values. During transitions it can hold both sets of colours.
+- Choose Day scenes, Night scenes or Golden hour. The editor previews those lighting parameters until you leave that screen. Lock the palette to keep it selected, or choose Follow clock. This never moves the sun or clock. See the stars after dark.
+- Game clock blends dawn from 04:30 to 07:00 and dusk from 17:00 to 19:30. A Night lock hides daytime edits outside the preview.
+- Colour studio has 12 swatches plus red, green and blue sliders. Select a light source. Click a swatch or drag a slider to preview. Undo colour restores the starting colour. Keep colour returns to the light list. Changes save automatically. Selecting a preset restores that preset's colours and levels.
+- My skies saves three complete themes locally. Select Save here, then confirm before replacing an occupied slot. Load restores the theme, including timing, toggles and effect strength.
+- Steady mode keeps fixed airglow and uses the game's clouds and moon. Airglow A is dominant. Unlock full lighting for colour drift, moon tint and size, cloud contrast and cirrus density. Switch Steady back on if the sky flashes.
+- Reflections requests opaque screen reflections, coloured ambient sky light and directional highlights. It affects scene lighting beyond water. The engine decides what a surface reflects. Try wet roads requests wet ground for 60 seconds without changing rainfall. Stop early from the same screen. Weather mods can dry the ground. Surfaces can stay wet while the game dries them.
 
-If flickering continues, press Page Down to release all changes. Compare the same view. To isolate a source, use Game controls to disable Airglow or Stars and galactic cloud separately. Check sky status shows the current scene and field counts. In a fully supported build expect 8 at night and 6 by day in Steady mode, or 32 and 19 with it off. Unavailable names appear in ViceHook.log.
+## Diagnostics
 
-## Colour and lighting
+Go outdoors and open Advanced controls and status. The first number is game time. Night percentage describes the active palette. Held counts the fields ViceHook accepted. Switching a group off returns control to the game. The status button logs per-field details and a delayed readback, which checks timecycle values only. Missing fields are retried. A held field is no guarantee of visible pixels.
 
-- Day and twilight sets scattering colour. Golden hour sets sunrise and sunset rims, afterglow and the upper sky.
-- Night sky sets the two airglow colours, strength, star brightness, density bias and galactic cloud. Dense star bias trades bright individual stars for a richer background field.
-- Turn Steady mode off for moving airglow, moon size and brightness, halo focus, sky depth, cirrus and cloud shading. Switch it back on if the sky becomes unstable.
-- Colours take six RGB digits, such as 42FFD0. Exposure and weather affect the result. The sky uses existing game textures. Airglow is a light effect, without custom ribbons or painted spiral galaxies.
-- Switching a scene replaces that scene's edits. Each menu has its own reset. Settings persist in store.json. ViceLua alone uses the hotkeys and saved settings.
+If the sky flickers, use Page Down to compare the same view with all overrides released. Report renderer, time, active theme, Steady mode and the Borealis lines from ViceHook.log. Do not post the entire log, which can include personal paths.
 
-To uninstall, turn off effects, close the game and move scripts/Borealis out of scripts. Keep store.json if you want to retain your settings.
+Close the game and move scripts/Borealis out of scripts to uninstall. Tested offline with ViceHook 0.28.1 and 0.36.0. Live visuals and reflection behaviour remain unverified.
