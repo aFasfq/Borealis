@@ -1,20 +1,25 @@
-# Borealis Alpha 1
+# Borealis Alpha 2
 
-Install the scripts folder into the mods directory alongside ViceMenu.asi or ViceLua.asi. On Tequila, use the shared mods directory beside tequila.exe. Both renderers use the same installation. Tested offline with ViceHook 0.28.1 and 0.36.0. Live appearance is unverified.
+With the game closed, extract the release ZIP into the mods directory containing ViceMenu.asi or ViceLua.asi. In Tequila, Classic and Experimental Native PC share the mods folder beside tequila.exe. Keep store.json when upgrading. Verified with ViceHook 0.28.1 and 0.36.0 simulators. Live visuals are unverified.
 
-## Try it
+## Change the night sky
 
-In story mode, go outside after dark. Open ViceMenu > Lua mods > Borealis Alpha. Select Check sky status. A fully supported game should report 25 held fields at night and 14 during the day. The game can support fewer. See ViceHook.log for the names. If nothing is held outdoors, wait five seconds and try again.
+1. Go outdoors after dark. Open F4 > Lua mods > Borealis Alpha > Night scene.
+2. Select a named preset and press Enter. Use Current selection to check it. Page Up also cycles the list with the menu closed. Page Down turns the mod off or on.
+3. Lighting > Game clock blends dawn from 04:30 to 07:00 and dusk from 17:00 to 19:30. Night palette forces the night colours. It cannot move the sun or make stars visible in bright daylight. Day palette keeps the night selection saved but inactive.
 
-* Page Up cycles night scenes. Page Down switches all effects off or on.
-* Lighting follows the game clock by default. Dawn runs from 04:30 to 07:00. Dusk runs from 17:00 to 19:30. Fixed palettes do not move the sun, moon or clock.
-* Day and twilight controls scattering, daytime cloud lighting, high-cloud density and warm twilight highlights.
-* Night sky controls two airglow colours, their drift speed, cloud lighting, moon colour, star brightness, the existing galactic cloud and high-cloud density.
-* Colours take six hex digits such as 42FFD0. The engine applies exposure and scattering, so the sky may differ from a flat swatch.
-* Switching scenes replaces edits to that scene. Your active settings persist. Reset night palette restores its defaults. Reset day palette also restores twilight warmth.
-* Game controls lets you release each group independently. If another mod manages the sky, let only one mod hold each field.
-* ViceLua without ViceMenu uses hotkeys and stored settings.
+## If you see flickering
 
-The mod controls the game's existing sky. Airglow changes colour across the atmosphere. There are no painted aurora curtains or spiral textures. Weather still determines low clouds and storms. No HUD drawing or game archive edits are used.
+Steady mode is on by default. It holds fixed airglow and stars at night, leaves volumetric clouds and the moon to the game and restricts daytime changes to scattering colours. After settling at night it stops updating the held values. During transitions it can hold both sets of colours.
 
-To uninstall, turn off the mod, close the game and move scripts/Borealis out of the scripts folder. Keep store.json to retain settings.
+If flickering continues, press Page Down to release all changes. Compare the same view. To isolate a source, use Game controls to disable Airglow or Stars and galactic cloud separately. Check sky status shows the current scene and field counts. In a fully supported build expect 8 at night and 6 by day in Steady mode, or 32 and 19 with it off. Unavailable names appear in ViceHook.log.
+
+## Colour and lighting
+
+- Day and twilight sets scattering colour. Golden hour sets sunrise and sunset rims, afterglow and the upper sky.
+- Night sky sets the two airglow colours, strength, star brightness, density bias and galactic cloud. Dense star bias trades bright individual stars for a richer background field.
+- Turn Steady mode off for moving airglow, moon size and brightness, halo focus, sky depth, cirrus and cloud shading. Switch it back on if the sky becomes unstable.
+- Colours take six RGB digits, such as 42FFD0. Exposure and weather affect the result. The sky uses existing game textures. Airglow is a light effect, without custom ribbons or painted spiral galaxies.
+- Switching a scene replaces that scene's edits. Each menu has its own reset. Settings persist in store.json. ViceLua alone uses the hotkeys and saved settings.
+
+To uninstall, turn off effects, close the game and move scripts/Borealis out of scripts. Keep store.json if you want to retain your settings.

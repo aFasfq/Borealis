@@ -33,6 +33,14 @@ field("clouds","local_atmosphere_cloud_cirrus_density_y")
 field("clouds","local_atmosphere_sky_col",true)
 field("clouds","local_atmosphere_direct_light_color",true)
 
+field("scattering","sky_new_ray_scattering_intensity")
+field("scattering","sky_new_mie_phase_eccentricity")
+field("scattering","sky_new_ozo_extinction_intensity")
+field("clouds","local_atmosphere_sky_intensity")
+field("clouds","local_atmosphere_cloud_multi_scatter_radiance_scale")
+field("moonlight","sky_scattering_moon_illuminance")
+field("moonlight","sky_moon_disc_size")
+
 local function finite(x) return type(x)=="number" and abs(x)<math.huge end
 local function release(g)
     if g.last then
@@ -41,10 +49,12 @@ local function release(g)
     end
 end
 local due,previous,phase=0,nil,0
+local blockedAt,readyAt
 local status="Waiting for an outdoor game frame"
 function M.release()
     for _,g in ipairs(groups) do release(g) end
     previous,due=nil,0
+    blockedAt,readyAt=nil,nil
     status="Released all sky controls"
 end
 function M.status() return status end
@@ -99,34 +109,89 @@ end
 local function blend(a,b,t)
     return {mix(a[1],b[1],t),mix(a[2],b[2],t),mix(a[3],b[3],t)}
 end
--- Layer independent light sources. Keep the sky dark enough to see the dense stars.
+-- Follow the shorter hue arc. In particular, green to violet passes through
+-- cyan instead of losing saturation halfway through the drift.
+local function hsv(v)
+    local r,g,b=v[1],v[2],v[3]
+    local hi=math.max(r,g,b)
+    local d=hi-math.min(r,g,b)
+    if d==0 then return 0,0,hi end
+    local h
+    if hi==r then h=(g-b)/d
+    elseif hi==g then h=2+(b-r)/d
+    else h=4+(r-g)/d end
+    return h%6,d/hi,hi
+end
+local function arc(a,b,t)
+    local h1,s1,v1=hsv(a)
+    local h2,s2,v2=hsv(b)
+    if s1==0 then h1=h2 elseif s2==0 then h2=h1 end
+    local h=h1+((h2-h1+3)%6-3)*t
+    local s,v=mix(s1,s2,t),mix(v1,v2,t)
+    local function channel(offset)
+        local k=(offset+h)%6
+        return v*(1-s*math.max(0,math.min(k,4-k,1)))
+    end
+    return {channel(5),channel(3),channel(1)}
+end
+
 function M.targets(c,hour,t)
-    local n,dusk=M.lighting(hour,c.cycle)
-    local twilight=dusk*c.twilight*.01
-    local wave=.5+.32*sin(t)+.18*sin(2.37*t+.4)
-    local pulse=.88+.08*sin(t*1.71)+.04*sin(t*.68)
-    local glow=blend(rgb(c.low),rgb(c.high),wave)
-    local horizon=hour<12 and rgb("FFD1B7") or rgb("FFAC86")
+    local n,transition=M.lighting(hour,c.cycle)
+    -- Golden rims peak on the daylight side. Violet fill peaks later at dusk,
+    -- earlier at dawn. Both weights reach zero at the endpoints.
+    local amount=c.twilight*.01
+    local gold=transition*(1-n)*1.6875*amount
+    local blue=transition*n*1.6875*amount
+    local rim=rgb(hour<12 and c.dawn or c.dusk)
+    local after=rgb(c.after)
+    local wave=.5+.36*sin(t)+.14*sin(2.37*t+.4)
+    local pulse=.85+.1*sin(t*1.71)+.05*sin(t*.68)
+    -- A fixed hue and energy in Steady mode, even if a legacy save has nonzero speed.
+    if c.steady then wave,pulse=.22,.88 end
+    local glow=arc(rgb(c.low),rgb(c.high),wave)
     local veil=blend(rgb(c.dayTint),rgb(c.cloud),n)
     local cirrus=mix(c.dayCover,c.cover,n)*.01
-    local stars=n*c.stars*.01
-    local band=n*c.band*.01
+    local contrast=mix(c.dayContrast,c.nightContrast,n)*.01
+    local moon=c.moonlight and rgb(c.moon) or rgb("EAEFFF")
+    local edge=blend(rgb("FFFCF7"),moon,n*.74)
+    local halo=blend(rgb("939393"),rim,gold*.85)
+    local upper=blend(rgb(c.ray),rgb("1C419C"),n)
     local out={
-        sky_new_ray_scattering_col=blend(blend(rgb(c.ray),rgb("1F4FAA"),n),rgb("46499A"),twilight*.6),
-        sky_new_mie_scattering_col=blend(rgb("939393"),horizon,twilight*.72),
+        sky_new_ray_scattering_col=blend(upper,rgb(c.upper),blue*.88),
+        sky_new_ray_scattering_intensity={mix(.98-.0035*c.depth,.86,n)},
+        sky_new_mie_scattering_col=blend(halo,after,blue*.57),
+        sky_new_mie_phase_eccentricity={mix(.42+.0038*c.focus,.63,n)},
+        sky_new_ozo_extinction_intensity={1+blue*1.1},
         local_atmosphere_cloud_cirrus_density_x={.20*cirrus},
         local_atmosphere_cloud_cirrus_density_y={.30*cirrus},
-        local_atmosphere_sky_col=blend(veil,glow,c.airglow and n*c.glow*.005 or 0),
-        local_atmosphere_direct_light_color=blend(blend(rgb("FFFCF7"),rgb(c.moon),n*.55),horizon,twilight),
+        local_atmosphere_sky_col=blend(blend(veil,glow,c.airglow and n*c.glow*.005 or 0),after,blue*.44),
+        local_atmosphere_direct_light_color=blend(blend(edge,rim,gold),after,blue*.63),
+        local_atmosphere_sky_intensity={1.16-.44*contrast},
+        local_atmosphere_cloud_multi_scatter_radiance_scale={1.15-.40*contrast},
     }
     if n>0 then
+        local dark=smooth((n-.15)/.85)
+        local bias=c.dense*.01
+        local stars=c.stars*.01
         out.sky_air_glow_base_color=glow
-        out.sky_air_glow_intensity={.0048*c.glow*n*pulse}
-        out.sky_moon_col=blend(rgb("FFFFFF"),rgb(c.moon),n)
-        out.sky_stars_sparse_intensity_mult={mix(1,.14,n)+stars*1.55}
-        out.sky_stars_dense_intensity_mult={mix(1,0,n)+stars*1.80}
-        out.sky_stars_cloud_intensity_mult={mix(.33,0,n)+band*2.35}
-        out.sky_stars_constellations_intensity_mult={mix(1,0,n)+stars*1.20}
+        out.sky_air_glow_intensity={.0052*c.glow*dark*pulse}
+        out.sky_moon_col=blend(rgb("FFFFFF"),moon,n)
+        out.sky_scattering_moon_illuminance={mix(.3,.20+.007*c.moonPower,n)}
+        out.sky_moon_disc_size={mix(1,.70+.008*c.moonSize,n)}
+        out.sky_stars_sparse_intensity_mult={mix(1,stars*(1.94-.88*bias),dark)}
+        out.sky_stars_dense_intensity_mult={mix(1,stars*(.74+1.91*bias),dark)}
+        out.sky_stars_cloud_intensity_mult={mix(.33,c.band*.026,dark*dark)}
+        out.sky_stars_constellations_intensity_mult={mix(1,stars*(1.53-.45*bias),dark)}
+    end
+    if c.steady then
+        -- Leave volumetric clouds, lunar lighting and atmospheric density to the engine.
+        -- During the night hold only the star field and a constant airglow.
+        for key in pairs(out) do
+            if not (key:find("^sky_stars_") or key:find("^sky_air_glow_")
+                or (n<1 and (key=="sky_new_ray_scattering_col" or key=="sky_new_mie_scattering_col"))) then
+                out[key]=nil
+            end
+        end
     end
     return out,n
 end
@@ -134,24 +199,30 @@ end
 function M.frame(c)
     local now=vh.ticks()
     if now<due then return end
-    due=now+100
+    due=now+33
     if not c.enabled then return end
     local ped=vh.native("PLAYER::PLAYER_PED_ID")
     if not ped or vh.native("CAM::IS_SCREEN_FADED_OUT") or
         (c.indoors and vh.native("INTERIOR::GET_INTERIOR_FROM_ENTITY",ped)~=0) then
-        if previous then M.release() end
-        due=now+250
-        status="Paused during fade, loading or interior"
+        readyAt=nil
+        blockedAt=blockedAt or now
+        if previous and now-blockedAt>=500 then M.release() end
+        if not previous then status="Paused during fade, loading or interior" end
         return
+    end
+    blockedAt=nil
+    if not previous then
+        readyAt=readyAt or now
+        if now-readyAt<450 then return end
     end
     local h=vh.native("CLOCK::GET_CLOCK_HOURS")
     local m=vh.native("CLOCK::GET_CLOCK_MINUTES")
-    local dt=previous and math.min(.5,(now-previous)*.001) or .1
+    local dt=previous and math.min(.08,(now-previous)*.001) or .033
     previous=now
-    phase=phase+dt*c.speed*.0024
+    if not c.steady then phase=phase+dt*c.speed*.0024 end
     local values,night=M.targets(c,h+m/60,phase)
     local total,unavailable=0,0
-    local factor=1-exp(-dt*2.6)
+    local factor=1-exp(-dt*2.1)
     for _,g in ipairs(groups) do
         local target=c[g.category] and values[g.key]
         total=total+apply(g,target,now,factor)
