@@ -1,0 +1,10 @@
+/archive/
+/dist/
+*.zip
+__pycache__/
+.venv/
+scripts/Borealis/store.json
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
